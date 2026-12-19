@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#202b38">
+  <title>George's Tantrum Tracker</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202b38;background:#f3f5f8}
+    *{box-sizing:border-box}body{margin:0}header{background:#202b38;color:white;padding:25px 20px 22px}
+    .wrap{max-width:1050px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:.04em}header p{color:#cbd5e1;margin:7px 0 0;font-size:12px;letter-spacing:.12em}
+    .live{background:#d9fbe8;color:#12633b;border-radius:30px;padding:7px 11px;font-size:11px;font-weight:800;letter-spacing:.08em}
+    main{max-width:1050px;margin:26px auto;padding:0 18px 45px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .card{background:white;border:1px solid #e3e8ef;border-radius:17px;padding:19px;box-shadow:0 5px 18px #1723340a}
+    .stat-label{font-size:12px;color:#64748b;font-weight:650}.stat-value{font-size:clamp(27px,5vw,38px);font-weight:800;margin:10px 0 2px;color:#202b38}
+    .stat-sub{font-size:11px;color:#94a3b8}.section{margin-top:18px}.section h2{font-size:17px;margin:0 0 15px}
+    .chart{height:220px;display:flex;align-items:end;gap:8px;padding:15px 4px 26px;border-bottom:1px solid #e5eaf0;overflow-x:auto}
+    .bar-wrap{height:100%;min-width:35px;flex:1;display:flex;align-items:end;justify-content:center;position:relative}
+    .bar{width:min(30px,75%);min-height:3px;background:#8297ad;border-radius:7px 7px 2px 2px;position:relative}
+    .bar span{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:10px;color:#526174}
+    .bar-date{position:absolute;top:calc(100% + 8px);font-size:10px;color:#7b8796;white-space:nowrap}
+    .empty{color:#8290a1;text-align:center;padding:42px 10px;font-size:13px}
+    .history-row{display:grid;grid-template-columns:1fr auto;gap:10px;padding:13px 0;border-bottom:1px solid #edf0f4;font-size:14px}
+    .count{font-weight:750;color:#344456}.muted{color:#8491a1;font-size:12px}
+    button,input{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}
+    .primary{background:#26384a;color:white}.secondary{background:#e9eef4;color:#26384a}.danger{background:#fff0f0;color:#a33131}
+    .admin-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.admin-panel{display:none;margin-top:18px}
+    .admin-panel.open{display:block}.admin-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+    label{display:block;font-size:12px;color:#526174;font-weight:700;margin-bottom:6px}
+    input{width:100%;border:1px solid #d7dee7;border-radius:9px;padding:11px;background:white;color:#202b38}
+    .login-row{display:flex;gap:9px;max-width:500px}.login-row input{flex:1}
+    .msg{font-size:12px;margin-top:9px;color:#64748b;min-height:16px}.record-actions{display:flex;gap:7px}
+    footer{text-align:center;color:#9aa5b2;font-size:11px;margin-top:25px}
+    @media(max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-grid{grid-template-columns:1fr 1fr}.admin-grid button{grid-column:1/-1}.login-row{flex-direction:column}}
+    @media(max-width:390px){.stats{gap:9px}.card{padding:14px}.stat-value{font-size:28px}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div><h1>GEORGE'S TRACKER</h1><p>TANTRUM STATISTICS DASHBOARD</p></div><span class="live">● LIVE</span></div>
+</div></header>
+<main>
+  <section class="stats" aria-label="Statistics">
+    <div class="card"><div class="stat-label">Highest in one day</div><div class="stat-value" id="highest">—</div><div class="stat-sub">All-time daily record</div></div>
+    <div class="card"><div class="stat-label">Daily average</div><div class="stat-value" id="average">—</div><div class="stat-sub">Tantrums per recorded day</div></div>
+    <div class="card"><div class="stat-label">Most common rate</div><div class="stat-value" id="mode">—</div><div class="stat-sub">Mode · tantrums per day</div></div>
+    <div class="card"><div class="stat-label">Total tantrums</div><div class="stat-value" id="total">0</div><div class="stat-sub">All-time total</div></div>
+  </section>
+
+  <section class="card section">
+    <h2>Tantrum history</h2>
+    <div id="chart" class="chart"><div class="empty">No records yet. Add the first daily total in the locked section.</div></div>
+    <div class="muted">Showing the most recent 14 recorded days · tallest bar is the highest daily count.</div>
+  </section>
+
+  <section class="card section">
+    <h2>Daily history</h2>
+    <div id="history"><div class="empty">No history recorded yet.</div></div>
+  </section>
+
+  <section class="card section">
+    <div class="admin-head"><div><h2 style="margin:0">Locked admin section</h2><div class="muted">Only authorised users can add, edit or remove records.</div></div><button class="secondary" id="toggleAdmin">Unlock</button></div>
+    <div class="admin-panel" id="adminPanel">
+      <div id="loginArea">
+        <p class="muted">Enter the admin password to manage George's daily records.</p>
+        <div class="login-row"><input type="password" id="password" placeholder="Admin password" autocomplete="current-password"><button class="primary" id="loginBtn">Unlock section</button></div>
+      </div>
+      <div id="editorArea" hidden>
+        <div class="admin-grid">
+          <div><label for="recordDate">Date</label><input type="date" id="recordDate"></div>
+          <div><label for="recordCount">Number of tantrums</label><input type="number" id="recordCount" min="0" max="10000" step="1" placeholder="e.g. 4"></div>
+          <button class="primary" id="saveBtn">Save daily total</button>
+        </div>
+        <div class="msg" id="adminMsg" role="status"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="secondary" id="lockBtn">Lock section</button><button class="secondary" id="cancelEdit" hidden>Cancel edit</button></div>
+      </div>
+    </div>
+  </section>
+  <footer>George's Tantrum Tracker · Daily totals are stored securely in the connected database.</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let records = [];
+  let adminPassword = "";
+  let editingDate = null;
+  const today = new Date();
+  const localDate = new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  $("recordDate").value = localDate;
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function formatDate(s) {
+    const d = new Date(s + "T12:00:00");
+    return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  }
+  function calculate() {
+    const counts = records.map(r => r.count);
+    const total = counts.reduce((a,b)=>a+b,0);
+    const highest = counts.length ? Math.max(...counts) : null;
+    const frequencies = new Map();
+    counts.forEach(n=>frequencies.set(n,(frequencies.get(n)||0)+1));
+    const maxFrequency = Math.max(0,...frequencies.values());
+    const modes = [...frequencies].filter(([,f])=>f===maxFrequency).map(([n])=>n).sort((a,b)=>a-b);
+    $("highest").textContent = highest === null ? "—" : highest;
+    $("average").textContent = counts.length ? (total/counts.length).toFixed(1).replace(/\.0$/,"") : "—";
+    $("mode").textContent = !counts.length ? "—" : (maxFrequency === 1 ? "No repeat" : modes.join(", "));
+    $("total").textContent = total.toLocaleString();
+    renderChart();
+    renderHistory();
+  }
+  function renderChart() {
+    const el = $("chart");
+    const recent = records.slice(-14);
+    if (!recent.length) { el.innerHTML = '<div class="empty">No records yet. Add the first daily total in the locked section.</div>'; return; }
+    const max = Math.max(1,...recent.map(r=>r.count));
+    el.innerHTML = recent.map(r => {
+      const height = r.count === 0 ? 2 : Math.max(5,(r.count/max)*155);
+      return `<div class="bar-wrap"><div class="bar" style="height:${height}px"><span>${r.count}</span></div><div class="bar-date">${escapeHtml(r.date.slice(5))}</div></div>`;
+    }).join("");
+  }
+  function renderHistory() {
+    const el = $("history");
+    if (!records.length) { el.innerHTML = '<div class="empty">No history recorded yet.</div>'; return; }
+    el.innerHTML = [...records].reverse().map(r => {
+      const actions = adminPassword ? `<div class="record-actions"><button class="secondary" data-edit="${escapeHtml(r.date)}">Edit</button><button class="danger" data-delete="${escapeHtml(r.date)}">Delete</button></div>` : "";
+      return `<div class="history-row"><div><strong>${escapeHtml(formatDate(r.date))}</strong><div class="muted">${r.count} tantrum${r.count===1?"":"s"}</div></div><div style="display:flex;align-items:center;gap:12px"><span class="count">${r.count}</span>${actions}</div></div>`;
+    }).join("");
+    el.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
+    el.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteRecord(b.dataset.delete)));
+  }
+  async function api(path="", options={}) {
+    const response = await fetch("/.netlify/functions/tantrums"+path, {
+      ...options, headers:{"Content-Type":"application/json",...(options.headers||{})}
+    });
+    const data = await response.json().catch(()=>({error:"The server returned an unreadable response."}));
+    if (!response.ok) throw new Error(data.error || "Request failed.");
+    return data;
+  }
+  async function load() {
+    try {
+      const data = await api();
+      records = Array.isArray(data.records) ? data.records : [];
+      calculate();
+    } catch (e) {
+      $("history").innerHTML = `<div class="empty">Couldn't load records: ${escapeHtml(e.message)}<br>Check the Netlify and Firebase setup.</div>`;
+    }
+  }
+  $("toggleAdmin").addEventListener("click",()=>{
+    const panel=$("adminPanel");
+    panel.classList.toggle("open");
+    $("toggleAdmin").textContent=panel.classList.contains("open")?"Close":"Unlock";
+  });
+  $("loginBtn").addEventListener("click", async()=>{
+    const candidate=$("password").value;
+    if(!candidate){$("adminMsg").textContent="Please enter the admin password.";return;}
+    try {
+      await api("/check",{method:"POST",body:JSON.stringify({password:candidate})});
+      adminPassword=candidate;
+      $("loginArea").hidden=true;$("editorArea").hidden=false;
+      $("adminMsg").textContent="Unlocked. You can now manage daily totals.";
+      renderHistory();
+    } catch(e) {$("adminMsg").textContent=e.message;$("password").select();}
+  });
+  $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click();});
+  $("lockBtn").addEventListener("click",lock);
+  function lock(){
+    adminPassword="";editingDate=null;$("password").value="";
+    $("loginArea").hidden=false;$("editorArea").hidden=true;
+    $("recordDate").value=localDate;$("recordCount").value="";
+    $("cancelEdit").hidden=true;renderHistory();
+  }
+  $("saveBtn").addEventListener("click",async()=>{
+    const date=$("recordDate").value, raw=$("recordCount").value, count=Number(raw);
+    if(!date || raw==="" || !Number.isInteger(count) || count<0 || count>10000){$("adminMsg").textContent="Enter a valid date and a whole number from 0 to 10,000.";return;}
+    try {
+      await api("",{method:"POST",headers:{"x-admin-password":adminPassword},body:JSON.stringify({date,count})});
+      $("adminMsg").textContent="Daily total saved.";
+      editingDate=null;$("recordDate").value=localDate;$("recordCount").value="";$("cancelEdit").hidden=true;
+      await load();
+    } catch(e){$("adminMsg").textContent=e.message;if(e.message.toLowerCase().includes("password"))lock();}
+  });
+  function startEdit(date){
+    const r=records.find(x=>x.date===date);if(!r)return;
+    editingDate=date;$("recordDate").value=r.date;$("recordCount").value=r.count;
+    $("adminMsg").textContent="Editing "+formatDate(date)+". Save to update this record.";
+    $("cancelEdit").hidden=false;$("recordDate").disabled=true;
+    $("recordCount").focus();
+  }
+  $("cancelEdit").addEventListener("click",()=>{
+    editingDate=null;$("recordDate").disabled=false;$("recordDate").value=localDate;$("recordCount").value="";$("cancelEdit").hidden=true;$("adminMsg").textContent="";
+  });
+  async function deleteRecord(date){
+    if(!confirm("Delete the record for "+formatDate(date)+"?"))return;
+    try {
+      await api("",{method:"DELETE",headers:{"x-admin-password":adminPassword},body:JSON.stringify({date})});
+      $("adminMsg").textContent="Record deleted.";await load();
+    } catch(e){$("adminMsg").textContent=e.message;if(e.message.toLowerCase().includes("password"))lock();}
+  }
+  // Refresh automatically so records added from another device appear here too.
+  load();
+  setInterval(load,15000);
+})();
+</script>
+</body>
+</html>
